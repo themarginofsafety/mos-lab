@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capital has a price again: explore the model</title>
+<meta name="claude:search" content="An interactive companion to a Market Lens note on the cost of capital. Readers change yields, valuations, growth, scenarios and portfolio weights, and see the decomposition of the equity de-rating, an earnings stress test, scenario returns and a Monte Carlo simulation update live. Set like a central bank bulletin: white ground, serif titles, ruled tables and one deep teal accent. Also known as a valuation calculator, scenario simulator or portfolio stress test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--panel:light-dark(#f4f6f6,#142024);--ink:light-dark(#14161a,#e8eceb);--ink2:light-dark(#5b6166,#9aa6a8);--rule:light-dark(#d9dddf,#2a3a3e);--acc:light-dark(#0b5d63,#4fb3b9);--pos:light-dark(#1b64be,#5a9ff0);--neg:light-dark(#c4501a,#f0874f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section.wrap{border-top:1px solid var(--rule);padding:40px 20px}
+.lede{color:var(--ink2);max-width:70ch;margin:0 0 1em}
+.small{font-size:13px;color:var(--ink2)}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
+input[type=number],select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;gap:16px}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.inputs{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.big{font:700 clamp(28px,4vw,40px)/1.1 Inter,sans-serif}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.fig{border-left:3px solid var(--rule);padding-left:12px}.fig.k{border-color:var(--acc)}
+.fig span{display:block;font-size:13px;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--ink2);border-bottom:1.5px solid var(--ink)}
+th:first-child,td:first-child{text-align:left}
+pre,.scroll{overflow-x:auto}
+td input[type=number]{min-height:36px;padding:4px 6px;text-align:right;width:72px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.chips button{background:transparent;color:var(--acc)}
+.chips button[aria-pressed=true]{background:var(--acc);color:#fff}
+.bar{display:grid;grid-template-columns:minmax(0,11em) 1fr 4.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.track{position:relative;height:18px;background:var(--panel);border-radius:3px}
+.track i{position:absolute;top:0;bottom:0;border-radius:3px}
+.track b{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--ink2)}
+.note{background:var(--panel);padding:12px 14px;border-radius:6px;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.bar{grid-template-columns:minmax(0,8em) 1fr 4em}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>header.wrap{padding:40px 20px 32px}header .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}.kick{font:600 13px Inter,sans-serif;color:var(--acc)}</style>
+<header class="wrap">
+  <div class="kick">The Margin of Safety · Market Lens companion</div>
+  <h1>Capital has a price again. Test the model yourself.</h1>
+  <p class="lede">The note of 25 December 2026 argues that rates explain about half of the 2026 equity de-rating, that the cushion built is worth one 10% earnings miss, and that the inflation regime matters more than the allocation. Change any assumption below and see whether the reading survives.</p>
+  <p class="small">Educational model. Hypothetical results, not investment advice and not a recommendation. Data frozen at 18 December 2026.</p>
+  <div class="row">
+    <button id="reset">Restore the note's assumptions</button>
+    <button class="ghost" id="copy">Copy results as CSV</button>
+    <span class="small" id="copymsg" aria-live="polite"></span>
+  </div>
+</header>
+
+<section class="wrap" id="decomposition">
+  <h2>1. How much of the de-rating is the price of money?</h2>
+  <p class="lede">The implied required return is r = E/P + g. Its change is split between the 10-year yield and everything else: a wider risk premium or lower long-run growth.</p>
+  <div class="grid two">
+    <div class="grid inputs">
+      <label>Forward P/E, start<input type="number" id="pe0" step="0.1"></label>
+      <label>Forward P/E, end<input type="number" id="pe1" step="0.1"></label>
+      <label>10-year yield, start (%)<input type="number" id="y0" step="0.01"></label>
+      <label>10-year yield, end (%)<input type="number" id="y1" step="0.01"></label>
+      <label>Long-run growth g (%)<input type="number" id="g" step="0.25"></label>
+    </div>
+    <div>
+      <div class="figs" id="decFigs"></div>
+      <div id="decBars"></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="stress">
+  <h2>2. How thick is the cushion?</h2>
+  <p class="lede">At an unchanged index price, a cut in forward earnings raises the P/E and narrows the gap between the earnings yield and the 10-year yield.</p>
+  <div class="grid two">
+    <div>
+      <label>Forward earnings revision: <strong id="cutv"></strong><input type="range" id="cut" min="0" max="30" step="1"></label>
+      <div class="figs" id="stFigs"></div>
+    </div>
+    <div>
+      <div class="small">Yield gap over the 10-year (points) by earnings revision</div>
+      <div id="stBars"></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="scenarios">
+  <h2>3. Build a scenario</h2>
+  <p class="lede">Set one-year changes in yields, the equity risk premium and earnings. Bonds move with duration; equities are repriced with 1 / (r − g), split into a mature and a growth sleeve.</p>
+  <div class="chips" id="scChips"></div>
+  <div class="grid inputs">
+    <label>Change in 2-year yield (pt)<input type="number" id="dy2" step="0.25"></label>
+    <label>Change in 10-year yield (pt)<input type="number" id="dy10" step="0.25"></label>
+    <label>Change in risk premium (pt)<input type="number" id="derp" step="0.25"></label>
+    <label>Index earnings change (%)<input type="number" id="eps" step="1"></label>
+    <label>Share of yield change passing into growth<input type="number" id="phi" step="0.05" min="0" max="1"></label>
+  </div>
+  <h3 class="small" style="margin:24px 0 8px">Building blocks, one-year return</h3>
+  <div id="blkBars"></div>
+  <h3 class="small" style="margin:24px 0 8px">Portfolios, one-year return (weights editable below)</h3>
+  <div id="portBars"></div>
+  <div class="scroll" style="margin-top:16px">
+    <table id="wtab"></table>
+  </div>
+  <p class="small" id="wnote"></p>
+</section>
+
+<section class="wrap" id="montecarlo">
+  <h2>4. Monte Carlo: does the regime matter more than the allocation?</h2>
+  <p class="lede">Random one-year paths for the 10-year yield, the risk premium and earnings, with correlations that define the regime. Results update when you press Run.</p>
+  <div class="chips" id="rgChips"></div>
+  <div class="grid inputs">
+    <label>Volatility, 10-year yield (pt)<input type="number" id="sdy" step="0.05"></label>
+    <label>Volatility, risk premium (pt)<input type="number" id="sde" step="0.05"></label>
+    <label>Volatility, earnings (%)<input type="number" id="sdp" step="1"></label>
+    <label>Corr. yield / earnings<input type="number" id="cye" step="0.1" min="-0.9" max="0.9"></label>
+    <label>Corr. yield / premium<input type="number" id="cyp" step="0.1" min="-0.9" max="0.9"></label>
+    <label>Corr. premium / earnings<input type="number" id="cpe" step="0.1" min="-0.9" max="0.9"></label>
+    <label>Yield passing into growth<input type="number" id="mphi" step="0.05" min="0" max="1"></label>
+    <label>Paths<select id="paths"><option>10000</option><option selected>20000</option><option>50000</option></select></label>
+  </div>
+  <div style="margin:16px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="run">Run simulation</button><span class="small" id="mcmsg" aria-live="polite"></span></div>
+  <div class="figs" id="mcFigs"></div>
+  <svg id="mcChart" width="100%" height="260" role="img" aria-label="Range of simulated one-year returns by portfolio"></svg>
+  <div class="scroll"><table id="mcTab"></table></div>
+</section>
+
+<section class="wrap" id="method">
+  <h2>Method and limits</h2>
+  <div class="note">
+    <p style="margin-top:0">Starting point 18 December 2026: 3-month bill 4.29% (November average), 2-year 4.81%, 10-year 4.98%, S&amp;P 500 forward P/E 16.9 (FactSet). Bonds: return = yield − duration × change in yield, plus convexity for the 10-year (durations 1.9 and 7.8 years). Cash earns the bill yield plus half the change in the 2-year. Equities: price change = (1 + earnings change) × (r0 − g) / (r1 − g) − 1, plus dividends, where r1 = r0 + change in 10-year + change in risk premium and part of the yield change passes into nominal growth. Mature sleeve: g = 3%, dividend 2.5%, earnings beta 0.8. Growth sleeve: g = 5.5%, dividend 0.6%, earnings beta 1.3. Monte Carlo draws correlated normal shocks; the 2-year moves 1.1 times the 10-year plus noise; the random seed is fixed so results are reproducible.</p>
+    <p style="margin-bottom:0">The constant-growth model treats forward earnings as distributable cash and assumes stable growth. It frames a question; it does not value any security or predict returns. All results are in US dollars, before costs and taxes. Sources: FactSet Earnings Insight; US Treasury and BLS via Alpha Vantage; J.P. Morgan, Goldman Sachs and Swiss Life AM 2027 outlooks.</p>
+  </div>
+  <p class="small">Personal analysis for information only. Not investment advice and not a recommendation to buy or sell any security. Simulated results are hypothetical. The Margin of Safety is not affiliated with Seth Klarman, the book <i>Margin of Safety</i> or Benjamin Graham's estate.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={pe0:22.2,pe1:16.9,y0:4.24,y1:4.98,g:4,cut:10,dy2:0,dy10:0,derp:0,eps:7,phi:0.25,sdy:0.75,sde:0.35,sdp:13,cye:-0.2,cyp:0.2,cpe:-0.4,mphi:0.25};
+const START={y3m:4.29,y2:4.81,y10:4.98,pe:16.9,g:4,d2:1.9,d10:7.8,c10:72,epsBase:7};
+const SLV={mature:{g:3,dy:2.5,beta:.8},growth:{g:5.5,dy:.6,beta:1.3}};
+const BLOCKS=['Cash','2y Treasury','10y Treasury','Mature equities','Growth equities'];
+const WDEF=[['A. Classic 60/40',[0,0,40,30,30]],['B. Duration-aware 60/40',[0,25,15,42,18]],['C. Patient barbell 50/50',[20,30,0,35,15]],['D. Growth-heavy 80/20',[0,0,20,20,60]]];
+let W=WDEF.map(([n,w])=>[n,w.slice()]);
+const SCEN={'Consensus':[0,0,0,7,.25],'Higher for longer':[1,.75,0,5,.25],'Stagflation':[1,1,.75,-10,0],'Earnings disappointment':[-1.25,-.75,1,-15,.25],'Disinflation':[-1,-.75,-.25,8,.25]};
+const REG={'Inflation regime':[-.2,.2,-.4,.25],'Disinflation regime':[.6,-.6,-.4,.6]};
+const num=id=>parseFloat($(id).value);
+const pct=(x,d=1)=>(x>=0?'+':'')+x.toFixed(d)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let csv={};
+
+function blocks(dy2,dy10,derp,eps,phi){
+  const EY=100/START.pe,R0=EY+START.g,r1=R0+dy10+derp,dg=phi*dy10;
+  const o=[START.y3m+.5*dy2,START.y2-START.d2*dy2,START.y10-START.d10*dy10+.5*START.c10*(dy10/100)**2*100];
+  for(const k of['mature','growth']){const s=SLV[k],e=(START.epsBase+s.beta*(eps-START.epsBase))/100;
+    o.push(s.dy+((1+e)*(R0-s.g)/Math.max(r1-(s.g+dg),1)-1)*100);}
+  return o;
+}
+function bars(rows,lo,hi){
+  const span=hi-lo,z=(0-lo)/span*100;
+  return rows.map(([n,v,fmt])=>{const a=(Math.min(v,0)-lo)/span*100,b=(Math.max(v,0)-lo)/span*100;
+    return `<div class="bar"><span>${esc(n)}</span><span class="track"><b style="left:${z}%"></b><i style="left:${a}%;width:${b-a}%;background:var(${v<0?'--neg':'--pos'})"></i></span><span style="text-align:right">${fmt||pct(v)}</span></div>`}).join('');
+}
+function fig(label,val,key){return `<div class="fig${key?' k':''}"><span>${esc(label)}</span><div class="big">${val}</div></div>`}
+
+function decomp(){
+  const pe0=num('pe0'),pe1=num('pe1'),y0=num('y0'),y1=num('y1'),g=num('g');
+  const r0=100/pe0+g,r1=100/pe1+g,dr=r1-r0,dy=y1-y0,res=dr-dy,share=dr?dy/dr*100:0;
+  $('decFigs').innerHTML=fig('Required return, start',r0.toFixed(2)+'%')+fig('Required return, end',r1.toFixed(2)+'%')+fig('Share explained by rates',share.toFixed(0)+'%',1);
+  const m=Math.max(Math.abs(dr),Math.abs(dy),Math.abs(res),.5)*1.15;
+  $('decBars').innerHTML=bars([['Change in required return',dr,(dr>=0?'+':'')+dr.toFixed(2)+' pt'],['of which 10-year yield',dy,(dy>=0?'+':'')+dy.toFixed(2)+' pt'],['of which premium or growth',res,(res>=0?'+':'')+res.toFixed(2)+' pt']],-m,m);
+  csv.decomp=[['r_start',r0],['r_end',r1],['d_r',dr],['d_10y',dy],['residual',res],['share_rates_pct',share]];
+}
+function stress(){
+  const cut=num('cut'),pe=num('pe1'),y=num('y1');
+  $('cutv').textContent=(cut?'−':'')+cut+'%';
+  const p=pe/(1-cut/100),ey=100/p,gap=ey-y;
+  $('stFigs').innerHTML=fig('Forward P/E',p.toFixed(1))+fig('Earnings yield',ey.toFixed(2)+'%')+fig('Gap over 10-year',(gap>=0?'+':'')+gap.toFixed(2)+' pt',1);
+  const rows=[0,5,10,15,20,25,30].map(c=>{const gg=100/(pe/(1-c/100))-y;return[(c?'−':'')+c+'%'+(c===cut?' ◀':''),gg,(gg>=0?'+':'')+gg.toFixed(2)]});
+  $('stBars').innerHTML=bars(rows,-1.5,1.5);
+  csv.stress=[['cut_pct',cut],['pe',p],['earnings_yield',ey],['gap',gap]];
+}
+function renderW(){
+  $('wtab').innerHTML='<thead><tr><th>Portfolio</th>'+BLOCKS.map(b=>`<th>${b}</th>`).join('')+'<th>Total</th></tr></thead><tbody>'+
+    W.map(([n,w],i)=>`<tr><td class="name">${esc(n)}</td>`+w.map((x,j)=>`<td><input type="number" id="w${i}_${j}" value="${x}" step="5" min="0" max="100" aria-label="${esc(n)} ${BLOCKS[j]} weight"></td>`).join('')+`<td id="wt${i}"></td></tr>`).join('')+'</tbody>';
+}
+function readW(){W.forEach(([n,w],i)=>w.forEach((_,j)=>{const v=parseFloat($(`w${i}_${j}`).value);w[j]=isFinite(v)?v:0}));
+  let bad=[];W.forEach(([n,w],i)=>{const t=w.reduce((a,b)=>a+b,0);$('wt'+i).textContent=t+'%';if(Math.abs(t-100)>.01)bad.push(n)});
+  $('wnote').textContent=bad.length?'Weights are rescaled to 100% for: '+bad.join(', ')+'.':'';}
+function port(b){return W.map(([n,w])=>{const t=w.reduce((a,x)=>a+x,0)||1;return[n,w.reduce((a,x,j)=>a+x*b[j],0)/t]})}
+function scen(){
+  readW();
+  const b=blocks(num('dy2'),num('dy10'),num('derp'),num('eps'),num('phi'));
+  const P=port(b),all=b.concat(P.map(p=>p[1])),m=Math.max(10,...all.map(Math.abs))*1.1;
+  $('blkBars').innerHTML=bars(BLOCKS.map((n,i)=>[n,b[i]]),-m,m);
+  $('portBars').innerHTML=bars(P,-m,m);
+  const cur=[num('dy2'),num('dy10'),num('derp'),num('eps'),num('phi')];
+  document.querySelectorAll('#scChips button').forEach(x=>x.setAttribute('aria-pressed',String(SCEN[x.dataset.k].every((v,i)=>Math.abs(v-cur[i])<1e-9))));
+  csv.scenario=BLOCKS.map((n,i)=>[n,b[i]]).concat(P);
+}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function chol(a){const n=3,L=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=a[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];if(i===j){if(s<=0)return null;L[i][i]=Math.sqrt(s)}else L[i][j]=s/L[j][j]}return L}
+function q(a,p){const i=(a.length-1)*p,l=Math.floor(i);return a[l]+(a[Math.min(l+1,a.length-1)]-a[l])*(i-l)}
+function mc(){
+  readW();
+  const N=+$('paths').value,L=chol([[1,num('cyp'),num('cye')],[num('cyp'),1,num('cpe')],[num('cye'),num('cpe'),1]]);
+  if(!L){$('mcmsg').textContent='These correlations are not mutually consistent. Reduce one of them.';return}
+  const u=rng(20261225),nrm=()=>{let a=0;while(!a)a=u();return Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*u())};
+  const sdy=num('sdy'),sde=num('sde'),sdp=num('sdp'),phi=num('mphi');
+  const R=W.map(()=>new Float64Array(N)),eq=new Float64Array(N),bd=new Float64Array(N);
+  for(let k=0;k<N;k++){const z=[nrm(),nrm(),nrm()],x=[0,1,2].map(i=>L[i][0]*z[0]+L[i][1]*z[1]+L[i][2]*z[2]);
+    const dy10=sdy*x[0],derp=sde*x[1],eps=START.epsBase+sdp*x[2],dy2=1.1*dy10+.3*nrm();
+    const b=blocks(dy2,dy10,derp,eps,phi);eq[k]=(b[3]+b[4])/2;bd[k]=b[2];
+    W.forEach(([n,w],i)=>{const t=w.reduce((a,v)=>a+v,0)||1;R[i][k]=w.reduce((a,v,j)=>a+v*b[j],0)/t});}
+  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length,me=mean(eq),mb=mean(bd);
+  let c=0,ve=0,vb=0;for(let k=0;k<N;k++){c+=(eq[k]-me)*(bd[k]-mb);ve+=(eq[k]-me)**2;vb+=(bd[k]-mb)**2}
+  const corr=c/Math.sqrt(ve*vb),res=W.map(([n],i)=>{const s=Float64Array.from(R[i]).sort();return{n,med:q(s,.5),p5:q(s,.05),p95:q(s,.95),l10:s.filter(v=>v<-10).length/N*100}});
+  $('mcFigs').innerHTML=fig('Simulated stock-bond correlation',(corr>=0?'+':'')+corr.toFixed(2),1)+fig('Equity volatility',Math.sqrt(ve/N).toFixed(1)+'%')+fig('Paths',N.toLocaleString('en'));
+  $('mcTab').innerHTML='<thead><tr><th>Portfolio</th><th>Median</th><th>5th percentile</th><th>95th percentile</th><th>P(loss &gt; 10%)</th></tr></thead><tbody>'+res.map(r=>`<tr><td class="name">${esc(r.n)}</td><td>${pct(r.med)}</td><td>${pct(r.p5)}</td><td>${pct(r.p95)}</td><td>${r.l10.toFixed(1)}%</td></tr>`).join('')+'</tbody>';
+  last=res;draw();$('mcmsg').textContent='Done: '+N.toLocaleString('en')+' paths.';
+  csv.montecarlo=res.map(r=>[r.n,r.med,r.p5,r.p95,r.l10]);
+}
+let last=null;
+function draw(){
+  const svg=$('mcChart'),Wd=svg.clientWidth||600;if(!last)return;
+  const lo=Math.min(-30,...last.map(r=>r.p5))-2,hi=Math.max(40,...last.map(r=>r.p95))+2,left=Math.min(190,Wd*.38),X=v=>left+(v-lo)/(hi-lo)*(Wd-left-16);
+  const rowH=50,H=last.length*rowH+34;svg.setAttribute('height',H);
+  let s='';for(let t=Math.ceil(lo/10)*10;t<=hi;t+=10)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="8" y2="${H-24}" stroke="var(--rule)"/><text x="${X(t)}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--ink2)">${t}%</text>`;
+  s+=`<line x1="${X(0)}" x2="${X(0)}" y1="8" y2="${H-24}" stroke="var(--ink2)"/>`;
+  last.forEach((r,i)=>{const y=20+i*rowH;s+=`<text x="0" y="${y+5}" font-size="13" fill="var(--ink)">${esc(r.n)}</text><line x1="${X(r.p5)}" x2="${X(r.p95)}" y1="${y}" y2="${y}" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/><circle cx="${X(r.med)}" cy="${y}" r="7" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${X(r.p5)-6}" y="${y+4}" font-size="12" text-anchor="end" fill="var(--ink2)">${r.p5.toFixed(0)}%</text>`});
+  svg.innerHTML=s;
+}
+const mcDraw=new ResizeObserver(draw);mcDraw.observe($('mcChart'));
+
+function chips(id,obj,apply){$(id).innerHTML=Object.keys(obj).map(k=>`<button type="button" data-k="${esc(k)}" aria-pressed="false">${esc(k)}</button>`).join('');
+  $(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)apply(obj[b.dataset.k],b)})}
+chips('scChips',SCEN,v=>{['dy2','dy10','derp','eps','phi'].forEach((id,i)=>$(id).value=v[i]);scen()});
+chips('rgChips',REG,(v,b)=>{['cye','cyp','cpe','mphi'].forEach((id,i)=>$(id).value=v[i]);document.querySelectorAll('#rgChips button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));mc()});
+
+function setDefaults(){Object.entries(DEF).forEach(([k,v])=>$(k).value=v);$('paths').value='20000';W=WDEF.map(([n,w])=>[n,w.slice()]);renderW();
+  document.querySelectorAll('#rgChips button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k==='Inflation regime')))}
+function all(){decomp();stress();scen()}
+setDefaults();all();mc();
+['pe0','pe1','y0','y1','g'].forEach(id=>$(id).addEventListener('input',()=>{decomp();stress()}));
+$('cut').addEventListener('input',stress);
+['dy2','dy10','derp','eps','phi'].forEach(id=>$(id).addEventListener('input',scen));
+$('wtab').addEventListener('input',scen);
+['sdy','sde','sdp','cye','cyp','cpe','mphi','paths'].forEach(id=>$(id).addEventListener('change',()=>{document.querySelectorAll('#rgChips button').forEach(x=>x.setAttribute('aria-pressed','false'));$('mcmsg').textContent='Assumptions changed. Press Run.'}));
+$('run').addEventListener('click',mc);
+$('reset').addEventListener('click',()=>{setDefaults();all();mc()});
+$('copy').addEventListener('click',async()=>{
+  const lines=['section,item,value'];for(const[s,rows]of Object.entries(csv))for(const r of rows)lines.push([s,...r.map(v=>typeof v==='number'?v.toFixed(3):'"'+v+'"')].join(','));
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('copymsg').textContent='Copied to clipboard.'}catch(e){$('copymsg').textContent='Copy was blocked by the browser.'}
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
