@@ -4,7 +4,7 @@ Interactive companions to the Market Lens notes published on [themarginofsafety.
 
 ## Capital has a price again (25 December 2026)
 
-`index.html` is a single self-contained page. All calculations run in the reader's browser: there is no server, no tracking and no data collection.
+`capital-2026/index.html` is a single self-contained page. All calculations run in the reader's browser: there is no server, no tracking and no data collection.
 
 It lets readers test the note's reading:
 
